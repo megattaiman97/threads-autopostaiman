@@ -2,7 +2,7 @@
 """Threads auto-poster. GitHub Actions runs this on a timer.
 
 It takes the next approved post in queue/queue.json that is due, publishes the
-photos and caption to Threads, then replies to it with the details and your
+photos and videos with the caption to Threads, then replies to it with the details and your
 WhatsApp link. No extra packages needed (Python 3.9+).
 
   python3 poster/post.py --dry-run     show what would go out, post nothing
@@ -34,6 +34,7 @@ LATE_HOURS = 10    # a post more than 10 hours late is skipped
 TEXT_MAX = 500     # Threads limit
 REPLY_WAIT = 20    # seconds between the post and its reply
 POLL_WAIT = 5
+VIDEO_EXT = (".mp4", ".mov")
 
 
 def load(path):
@@ -97,15 +98,17 @@ def problems(post, cfg):
         out.append(f"reply is {len(reply_text(post, cfg))} characters (max {TEXT_MAX})")
     photos = post.get("photos", [])
     if not 1 <= len(photos) <= 20:
-        out.append(f"{len(photos)} photos (needs 1 to 20)")
+        out.append(f"{len(photos)} photos or videos (needs 1 to 20)")
     for p in photos:
         full = os.path.join(ROOT, p)
-        if not p.lower().endswith((".jpg", ".jpeg", ".png")):
-            out.append(f"{p} must be a JPG or PNG")
+        video = p.lower().endswith(VIDEO_EXT)
+        if not (video or p.lower().endswith((".jpg", ".jpeg", ".png"))):
+            out.append(f"{p} must be a JPG, PNG or MP4")
+        limit = 95 if video else 8  # GitHub refuses files over 100 MB
         if not os.path.exists(full):
-            out.append(f"missing photo {p}")
-        elif os.path.getsize(full) > 8 * 1024 * 1024:
-            out.append(f"{p} is over 8 MB")
+            out.append(f"missing file {p}")
+        elif os.path.getsize(full) > limit * 1024 * 1024:
+            out.append(f"{p} is over {limit} MB")
     return out
 
 
@@ -136,7 +139,7 @@ def photo_url(path):
 
 
 def wait_ready(cid, token):
-    for _ in range(60):
+    for _ in range(120):  # videos can take a few minutes
         r = api("GET", cid, {"fields": "status,error_message"}, token)
         if r.get("status") == "FINISHED":
             return
@@ -160,12 +163,18 @@ def publish(params, token):
             time.sleep(POLL_WAIT * (i + 1))
 
 
+def media_params(path):
+    if path.lower().endswith(VIDEO_EXT):
+        return {"media_type": "VIDEO", "video_url": photo_url(path)}
+    return {"media_type": "IMAGE", "image_url": photo_url(path)}
+
+
 def publish_photos(post, token):
     photos, caption = post["photos"], post["caption"]
     if len(photos) == 1:
-        return publish({"media_type": "IMAGE", "image_url": photo_url(photos[0]), "text": caption}, token)
-    children = [api("POST", "me/threads", {"media_type": "IMAGE", "image_url": photo_url(p),
-                                           "is_carousel_item": "true"}, token)["id"] for p in photos]
+        return publish(dict(media_params(photos[0]), text=caption), token)
+    children = [api("POST", "me/threads", dict(media_params(p), is_carousel_item="true"), token)["id"]
+                for p in photos]
     for c in children:
         wait_ready(c, token)
     return publish({"media_type": "CAROUSEL", "children": ",".join(children), "text": caption}, token)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Weekly helper. Claude runs this for you on your computer.
 
-  python3 tools/prep.py photos FOLDER   copy photos from inbox/FOLDER, resized, with hidden location removed
+  python3 tools/prep.py photos FOLDER   copy photos and videos from inbox/FOLDER, with hidden location removed
   python3 tools/prep.py slots           list next week's posting times
   python3 tools/prep.py check           check every waiting post
   python3 tools/prep.py approve [IDS]   approve all waiting posts, or only these
@@ -13,34 +13,23 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "poster"))
+import media  # noqa: E402
 import post as poster  # noqa: E402
 
 
 def photos(folder):
-    try:
-        from PIL import Image, ImageOps
-    except ImportError:
-        sys.exit("Needs one package first:  python3 -m pip install pillow pillow-heif")
-    try:
-        import pillow_heif
-        pillow_heif.register_heif_opener()  # iPhone HEIC photos
-    except ImportError:
-        pass
     src = os.path.join(ROOT, "inbox", folder)
     out = os.path.join(ROOT, "queue", "photos", folder)
-    names = sorted(f for f in os.listdir(src) if f.lower().endswith((".jpg", ".jpeg", ".png", ".heic", ".webp")))
+    names = sorted(f for f in os.listdir(src) if f.lower().endswith(media.IMAGE_EXT + media.VIDEO_EXT))
     if not names:
-        sys.exit(f"No photos in inbox/{folder}")
+        sys.exit(f"No photos or videos in inbox/{folder}")
     os.makedirs(out, exist_ok=True)
     paths = []
     for i, name in enumerate(names[:20], 1):
-        with Image.open(os.path.join(src, name)) as im:
-            im = ImageOps.exif_transpose(im).convert("RGB")
-            im.thumbnail((1440, 1440))
-            clean = Image.new("RGB", im.size)  # new picture, so no GPS or camera data is kept
-            clean.paste(im)
-            clean.save(os.path.join(out, f"{i:02d}.jpg"), quality=88)
-        paths.append(f"queue/photos/{folder}/{i:02d}.jpg")
+        try:
+            paths.append(f"queue/photos/{folder}/{media.clean(os.path.join(src, name), out, i)}")
+        except Exception as e:
+            sys.exit(f"Could not prepare {name}: {e}")
     print(json.dumps(paths, indent=2))
 
 

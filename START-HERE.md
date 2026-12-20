@@ -50,6 +50,36 @@ In GitHub open **Actions > Post to Threads > Run workflow** and go in order:
 
 Two days later, run **Renew Threads key** once and check that it turns green. A new key can't be renewed on its first day.
 
+## Telegram inbox (optional)
+Send photos and videos to your own Telegram bot from your phone, and they become Threads posts.
+
+1. In Telegram, open **@BotFather**, send `/newbot` and follow it. Copy the key it gives you.
+2. Save that key in GitHub secrets as `TELEGRAM_BOT_TOKEN`.
+3. Send your bot any message, then in GitHub open **Actions > Collect from Telegram > Run workflow**.
+   The bot replies with your chat id. Save it in GitHub secrets as `TELEGRAM_CHAT_ID`.
+   From then on the bot only listens to you.
+
+To make a post, send the photos and videos as **one album**, with the post in the caption:
+
+```
+POV : balik kerja terus rasa macam staycation
+Balcony view sampai ke tasik
+📍Cyberjaya, Selangor
+---
+Cyberjaya, Selangor
+Freehold | 2 bedrooms 2 bathrooms
+From RM450k
+WhatsApp me 👇
+```
+
+Above the `---` line is the post, below it is the reply. Your WhatsApp link is added for you.
+Within 15 minutes the bot puts it in the next free time (1 PM or 8 PM) and sends you a preview.
+**Nothing goes out until you send `/approve` with its id.** Other commands: `/list`, `/cancel ID`, `/approve all`.
+
+- Up to 20 photos or videos per post. Telegram only lets the bot take files up to 20 MB, so send long videos shorter.
+- The location hidden in photos and videos is removed before anything is saved.
+- Everything you send the bot ends up public in your GitHub repository, so never send client details or unit numbers.
+
 ## Every week
 1. Make one folder per listing in `inbox/`, with the photos and a filled-in `details.txt`.
 2. Tell Claude: **"prepare next week's posts"**.

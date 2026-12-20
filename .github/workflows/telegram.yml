@@ -1,0 +1,54 @@
+name: Collect from Telegram
+
+# Every 15 minutes: picks up the photos and videos you sent your Telegram bot,
+# adds them to the queue as posts waiting for your /approve, and replies with a preview.
+# Needs the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets. Without them it does nothing.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telegram-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Tools
+        run: |
+          python3 -m pip install -q pillow pillow-heif
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Read new messages
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 poster/telegram_inbox.py fetch "$RUNNER_TEMP/tg"
+      - name: Add to the queue
+        run: |
+          if [ ! -f "$RUNNER_TEMP/tg/batch.json" ]; then exit 0; fi
+          git config user.name "threads-autopost"
+          git config user.email "actions@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 poster/telegram_inbox.py apply "$RUNNER_TEMP/tg"
+            git add queue
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -q -m "Add posts from Telegram" && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          echo "Could not save the queue"; exit 1
+      - name: Reply in Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 poster/telegram_inbox.py send "$RUNNER_TEMP/tg"
