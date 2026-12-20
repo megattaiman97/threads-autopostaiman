@@ -1,0 +1,6 @@
+# Original photos and listing notes stay on your computer
+inbox/*
+!inbox/example-listing/
+.env
+.DS_Store
+__pycache__/

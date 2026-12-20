@@ -1,0 +1,28 @@
+name: Renew Threads key
+
+# The Threads key lasts 60 days. This renews it twice a month.
+# Needs the GH_PAT secret (a GitHub key with "Secrets: Read and write" on this repository only).
+
+on:
+  schedule:
+    - cron: "0 1 1,15 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Renew and save
+        env:
+          OLD: ${{ secrets.THREADS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          set -euo pipefail
+          RESP=$(curl -sSf --get "https://graph.threads.net/refresh_access_token" \
+            --data-urlencode "grant_type=th_refresh_token" --data-urlencode "access_token=$OLD")
+          NEW=$(printf '%s' "$RESP" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+          echo "::add-mask::$NEW"
+          printf '%s' "$NEW" | gh secret set THREADS_TOKEN --repo "$GITHUB_REPOSITORY"
+          echo "Key renewed."

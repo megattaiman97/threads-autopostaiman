@@ -1,0 +1,10 @@
+# Copy this folder for each listing, add the photos, and fill this in.
+# Use only facts you have checked. Never put owner or client details here.
+project: (not shown in the post)
+area: Cyberjaya
+type: rental / subsale / new launch
+price: RM____
+rooms: 2 bedrooms 2 bathrooms 1 carpark
+tenure: freehold / leasehold
+furnishing: fully furnished
+best thing about it: balcony view

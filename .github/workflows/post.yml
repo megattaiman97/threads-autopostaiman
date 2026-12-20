@@ -1,0 +1,67 @@
+name: Post to Threads
+
+on:
+  schedule:
+    # GitHub uses UTC. Malaysia is 8 hours ahead. Extra runs are back-ups, because GitHub can start late.
+    - cron: "2 5 * * *"     # 1:02 PM
+    - cron: "27 5 * * *"
+    - cron: "52 5 * * *"
+    - cron: "2 12 * * *"    # 8:02 PM
+    - cron: "27 12 * * *"
+    - cron: "52 12 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do"
+        type: choice
+        default: "1. Check my key"
+        options: ["1. Check my key", "2. Preview only", "3. Post for real"]
+      post_id:
+        description: "One post id (leave empty for whatever is due)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: threads-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ inputs.mode }}
+          POST_ID: ${{ inputs.post_id }}
+        run: |
+          export PHOTO_REF="$(git rev-parse HEAD)"
+          ARGS=()
+          case "$MODE" in
+            1*) ARGS+=(--whoami) ;;
+            2*) ARGS+=(--dry-run) ;;
+          esac
+          if [ -n "$POST_ID" ]; then ARGS+=(--id "$POST_ID"); fi
+          python3 poster/post.py "${ARGS[@]}"
+      - name: Save the result
+        if: always()
+        run: |
+          git config user.name "threads-autopost"
+          git config user.email "actions@users.noreply.github.com"
+          cp queue/queue.json "$RUNNER_TEMP/ours.json"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 poster/merge_queue.py "$RUNNER_TEMP/ours.json" queue/queue.json
+            git add queue/queue.json
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -q -m "Update queue" && git push -q && exit 0
+            sleep $((i * 5))
+          done
+          echo "Could not save the result"; exit 1
