@@ -1,3 +1,41 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "id": "2026-12-21-1300",
+      "slot": "2026-12-21 13:00",
+      "listing": "telegram",
+      "source": "tg-14382265318877533",
+      "photos": [
+        "queue/photos/tg-14382265318877533/01.jpg",
+        "queue/photos/tg-14382265318877533/02.jpg",
+        "queue/photos/tg-14382265318877533/03.jpg",
+        "queue/photos/tg-14382265318877533/04.jpg",
+        "queue/photos/tg-14382265318877533/05.jpg",
+        "queue/photos/tg-14382265318877533/06.jpg",
+        "queue/photos/tg-14382265318877533/07.jpg",
+        "queue/photos/tg-14382265318877533/08.jpg",
+        "queue/photos/tg-14382265318877533/09.jpg",
+        "queue/photos/tg-14382265318877533/10.jpg"
+      ],
+      "caption": "this are the details of the project :\n\nK Residence KLCC Penthouse\n-Freehold \n-6115sft \n-4 + 1 bedrooms \n-6 bathrooms \n-Fully furnished \n-Asking RM 18,000,000\n\nNow i need you to help me prepare postings for my threads, for ideas I want you to refer from this threads users as inspiration, but don’t copy exact captions, make my own unique one with a good hook.\n\n1) https://www.threads.com/@mimierzl?igshid=NTc4MTIwNjQ2YQ==\n2) https://www.threads.com/@aslammegat?igshid=NTc4MTIwNjQ2YQ==\n3) https://www.threads.com/@hilmi.akmal?igshid=NTc4MTIwNjQ2YQ==",
+      "reply": "WhatsApp me 👇",
+      "approved": false,
+      "status": "queued"
+    },
+    {
+      "id": "2026-12-21-2000",
+      "slot": "2026-12-21 20:00",
+      "listing": "telegram",
+      "source": "tg-14382265319710277",
+      "photos": [
+        "queue/photos/tg-14382265319710277/01.jpg",
+        "queue/photos/tg-14382265319710277/02.jpg",
+        "queue/photos/tg-14382265319710277/03.jpg"
+      ],
+      "caption": "",
+      "reply": "",
+      "approved": false,
+      "status": "queued"
+    }
+  ]
 }
